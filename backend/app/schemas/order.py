@@ -6,12 +6,14 @@ from app.models.order import OrderStatus
 
 
 class OrderCreateItem(BaseModel):
-    product_id: int
+    product_id: int = Field(alias="productId")
     quantity: int = Field(gt=0)
+
+    model_config = {"populate_by_name": True}
 
 
 class OrderCreate(BaseModel):
-    user_id: int
+    user_id: int | None = Field(default=None, alias="userId")
     items: list[OrderCreateItem]
 
 

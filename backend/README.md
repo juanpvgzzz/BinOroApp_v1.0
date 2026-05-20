@@ -144,7 +144,7 @@ Cuando `APP_ENV=development`, el seed también crea:
 
 | Módulo | Rutas | Roles |
 |---|---|---|
-| Auth | `POST /auth/login`, `GET /auth/me` | Público / Autenticado |
+| Auth | `POST /auth/login`, `POST /auth/register`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `GET /auth/me` | Público / Autenticado |
 | Users | `GET/POST/PUT/DELETE` | ADMIN. `GET /users/customers`: ADMIN+EMPLOYEE |
 | Categories | `GET/POST/PUT/DELETE` | GET: autenticado. POST/PUT/DELETE: ADMIN |
 | Products | `GET/POST/PUT/DELETE` + filtro `?category_id=` | GET: autenticado. POST/PUT/DELETE: ADMIN |
@@ -154,13 +154,17 @@ Cuando `APP_ENV=development`, el seed también crea:
 ### Reglas de negocio
 
 - El backend calcula subtotales y total (no confía en el frontend)
-- Descuenta stock al crear pedido, lo restaura al cancelar
+- Descuenta stock al crear pedido, lo restaura al cancelar **y al eliminar**
 - Valida producto/categoría/usuario existente, stock suficiente, precio > 0, cantidad > 0
 - No permite emails, categorías o productos duplicados
 - Cliente solo ve sus propios pedidos y deudas
 - Solo se pueden crear deudas a usuarios con rol CUSTOMER
 - Soft delete en usuarios (is_active=false), productos y categorías con productos asociados
 - Validación de categoría activa al asignar productos
+- **Registro público**: crea cuenta CUSTOMER sin necesidad de admin
+- **Recuperación de contraseña**: token seguro con expiración de 30 min, enlace visible en consola modo dev
+- **user_id opcional**: CUSTOMER no necesita enviar user_id al crear pedido (se usa el del token)
+- **Compatibilidad camelCase**: acepta `userId` y `productId` como alias de `user_id` y `product_id`
 
 ## Conectar con Angular
 

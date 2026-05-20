@@ -30,13 +30,30 @@ def get_order_by_id(db: Session, order_id: int, current_user: User) -> Order:
 
 
 def create_order(db: Session, data: OrderCreate, current_user: User) -> Order:
-    if current_user.role == UserRole.CUSTOMER and data.user_id != current_user.id:
+    user_id = data.user_id
+
+    if current_user.role == UserRole.CUSTOMER:
+        if user_id is None:
+            user_id = current_user.id
+        elif user_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No puedes crear pedidos para otros usuarios",
+            )
+
+    if user_id is None:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No puedes crear pedidos para otros usuarios",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Se requiere el ID del cliente (user_id) para crear un pedido",
         )
 
-    user = db.get(User, data.user_id)
+    if not data.items:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El pedido debe contener al menos un producto",
+        )
+
+    user = db.get(User, user_id)
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
 
@@ -95,5 +112,9 @@ def update_order_status(db: Session, order_id: int, data: OrderUpdateStatus) -> 
 
 def delete_order(db: Session, order_id: int) -> None:
     order = _get_order(db, order_id)
+    if order.status != OrderStatus.CANCELLED:
+        for item in order.items:
+            product = item.product
+            product.stock += item.quantity
     db.delete(order)
     db.commit()
